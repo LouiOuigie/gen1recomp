@@ -2930,18 +2930,19 @@ local function capture(t)
 end
 capture(Versions)
 local edition, addresses = "firered", nil
+-- PokemonTBD spike: with TBD_ROM_SYMBOLS set, "firered" is a decomp-built ROM
+-- hack and every FireRed 1.0 address moves to that symbol's address in it.
+local TbdSymbols = require("src.import.gba.tbd_symbols")
 
 function Versions.address(base)
   if not addresses then return base end
+  if TbdSymbols.enabled then
+    return addresses[base] or assert(TbdSymbols.translate(base), string.format("No hack symbol covers 0x%X", base))
+  end
   return assert(addresses[base], string.format("Missing LeafGreen address 0x%X", base))
 end
 
-function Versions.select(identity)
-  local game = identity
-  if Versions.BY_SHA1[identity] then game = Versions.BY_SHA1[identity].game end
-  game = game == "leafgreen" and "leafgreen" or "firered"
-  if game == edition then return end
-  addresses = game == "leafgreen" and require("src.import.gba.editions.leafgreen_1_0") or nil
+local function remap()
   for _, record in ipairs(baseline) do
     local t = record.target
     -- Root functions added below capture() are retained.
@@ -2954,7 +2955,23 @@ function Versions.select(identity)
       t[addresses and addresses[k] or k] = addresses and addresses[v] or v
     end
   end
+end
+
+function Versions.select(identity)
+  if TbdSymbols.enabled then return end
+  local game = identity
+  if Versions.BY_SHA1[identity] then game = Versions.BY_SHA1[identity].game end
+  game = game == "leafgreen" and "leafgreen" or "firered"
+  if game == edition then return end
+  addresses = game == "leafgreen" and require("src.import.gba.editions.leafgreen_1_0") or nil
+  remap()
   edition = game
+end
+
+if TbdSymbols.enabled then
+  addresses = TbdSymbols.addresses()
+  remap()
+  TbdSymbols.fixVersions(Versions, FIRERED_10)
 end
 
 Versions.game = require("src.import.gba.versions_game").game

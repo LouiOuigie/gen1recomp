@@ -27,7 +27,7 @@ local function hexSha1(data)
   if type(digest) == "userdata" and digest.getString then
     digest = digest:getString()
   end
-  return love.data.encode("string", "hex", digest)
+  return require("src.import.gba.tbd_symbols").spoofSha1(data, love.data.encode("string", "hex", digest))
 end
 
 local function writeText(rel, body)

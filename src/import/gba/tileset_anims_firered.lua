@@ -58,6 +58,20 @@ M.SECONDARY = {
     dst = 739, tiles = 4, frames = 4, period = 16, max = 256 },
 }
 
+-- PokemonTBD spike: the callback pointers (Thumb, odd) and frame tables above
+-- are FireRed 1.0 addresses; move them to the hack's symbols.
+do
+  local TbdSymbols = require("src.import.gba.tbd_symbols")
+  if TbdSymbols.enabled then
+    local moved = {}
+    for callback, bank in pairs(M.SECONDARY) do
+      bank.tableOffset = TbdSymbols.translate(bank.tableOffset)
+      moved[TbdSymbols.translate(callback - 1) + 1] = bank
+    end
+    M.SECONDARY = moved
+  end
+end
+
 function M.ready(root, read, exists)
   local path = root .. "anim_index.lua"
   local raw = read and read(path)

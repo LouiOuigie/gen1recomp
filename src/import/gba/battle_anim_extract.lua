@@ -749,6 +749,11 @@ local LEVEL_UP_VERTICAL = {
 local function extract_level_up_vertical(rom, cache, root, game)
   local offsets = LEVEL_UP_VERTICAL[game]
   if not offsets then return nil end
+  -- PokemonTBD spike: a per-edition literal outside versions_frlg.lua.
+  local TbdSymbols = require("src.import.gba.tbd_symbols")
+  if TbdSymbols.enabled then
+    offsets = {gfx = TbdSymbols.translate(offsets.gfx), pal = TbdSymbols.translate(offsets.pal)}
+  end
   local tb = lz_at(rom, offsets.gfx + 0x08000000)
   assert(tb and #tb == 64, "battle_anim_extract: native level-up streak must contain two 4bpp tiles")
   local pb = {}

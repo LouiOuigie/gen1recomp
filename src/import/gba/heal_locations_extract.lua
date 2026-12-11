@@ -106,6 +106,10 @@ function HealLocationsExtract.build(rom, opts)
       end
       local sec = firstSec + i
       local info = MapSectionsExtract.SECTIONS[sec]
+      -- PokemonTBD spike: the hack's own map sections have no hand-listed name.
+      if not info and require("src.import.gba.tbd_symbols").enabled then
+        info = { id = ("MAPSEC_%d"):format(sec) }
+      end
       if not (info and info.id) then
         return nil, ("mapsec %d has no symbolic id"):format(sec)
       end

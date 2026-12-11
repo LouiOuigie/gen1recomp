@@ -36,7 +36,13 @@ function E.readScripts(rom)
   end
   -- GetInteractedMetatileScript's preceding literal is WallTownMap.
   local pool
-  for off=0x6D000,0x6D900,4 do
+  -- The literal pool sits in field_control_avatar.c code (same offsets in LeafGreen).
+  local poolFrom,poolTo=0x6D000,0x6D900
+  if require('src.import.gba.tbd_symbols').enabled then
+    poolFrom=Versions.address(0x6D000);poolFrom=poolFrom-poolFrom%4
+    poolTo=Versions.address(0x6D900)+0x400
+  end
+  for off=poolFrom,poolTo,4 do
     if rom:u32(off)==base+0x08000000 and rom:u32(off+24)==base+9+0x08000000 then
       pool=off;break
     end

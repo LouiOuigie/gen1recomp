@@ -78,6 +78,9 @@ function F:hiddenItem(rom, base)
 end
 
 function F:groups()
+  -- PokemonTBD spike: a ROM hack's map groups are read from its ROM and symbols.
+  local TbdSymbols = require("src.import.gba.tbd_symbols")
+  if TbdSymbols.enabled then return TbdSymbols.groups() end
   return require(self.groupsModule)
 end
 
