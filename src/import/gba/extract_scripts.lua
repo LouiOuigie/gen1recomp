@@ -506,7 +506,9 @@ local function write_tables(cache, root, scripts, text, movements, events, metaE
   root = root or "data/generated/gba"
   local base = root .. "/" .. ExtractScripts.CACHE_SUB
   local function put(name, val)
-    if metaExtra and metaExtra.chunked then
+    -- PokemonTBD spike: a ROM hack's text table passes LuaJIT's 65,536
+    -- constants per function, so it is written in chunks as Emerald's is.
+    if (metaExtra and metaExtra.chunked) or require("src.import.gba.tbd_symbols").enabled then
       cache:write(base .. "/" .. name, serialize_chunked(val))
     else
       cache:write(base .. "/" .. name, "return " .. serialize_lua(val) .. "\n")

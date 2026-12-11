@@ -175,6 +175,10 @@ end
 --- Overlay ROM-derived section names onto SECTIONS, once.
 function MapSectionsExtract.installNames(names)
   for secId, name in pairs(names) do
+    -- PokemonTBD spike: map sections a ROM hack added have no hand-listed row.
+    if not MapSectionsExtract.SECTIONS[secId] and require("src.import.gba.tbd_symbols").enabled then
+      MapSectionsExtract.SECTIONS[secId] = { id = string.format("MAPSEC_%d", secId), theme = "marble" }
+    end
     assert(MapSectionsExtract.SECTIONS[secId], "no map section " .. tostring(secId)).name = name
   end
   generatedLoaded = true

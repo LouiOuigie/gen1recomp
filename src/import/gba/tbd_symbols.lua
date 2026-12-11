@@ -275,4 +275,34 @@ function M.fixVersions(Versions, versionTable)
   end
 end
 
+--- The hack's `special` ids are positions in ITS gSpecials table, which the
+-- hack reordered (it inserted rows mid-table); the engine dispatches on
+-- FireRed's ids. Returns FireRed's id for the same function name, or nil and
+-- the name when FireRed has no such special (a special the hack's C code adds).
+-- vanillaNameById: a function returning FireRed's { id = name }.
+function M.vanillaSpecial(id, vanillaNameById)
+  local s = load()
+  if not s.specials then
+    local byName = {}
+    for vanillaId, name in pairs(vanillaNameById()) do
+      if byName[name] == nil or vanillaId < byName[name] then byName[name] = vanillaId end
+    end
+    local tableOff = assert(M.off("gSpecials"), "tbd_symbols: no gSpecials")
+    local specials = {}
+    for i = 0, M.span("gSpecials") / 4 - 1 do
+      local ptr = u32(M.rom(), tableOff + i * 4)
+      local name
+      for _, candidate in ipairs(s.hackAt[ptr - ptr % 2] or {}) do
+        name = name or candidate
+        if byName[candidate] then name = candidate end
+      end
+      specials[i] = { name = name, vanilla = name and byName[name] }
+    end
+    s.specials = specials
+  end
+  local row = s.specials[id]
+  if not row then return nil, nil end
+  return row.vanilla, row.name
+end
+
 return M

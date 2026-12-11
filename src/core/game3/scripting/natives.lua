@@ -1122,6 +1122,16 @@ end
 function Natives.special(ctx, specialId, adapters)
   Natives.ensureBound()
   local id = tonumber(specialId) or 0
+  -- PokemonTBD spike: scripts imported from a ROM hack carry the hack's special ids.
+  local TbdSymbols = require("src.import.gba.tbd_symbols")
+  if TbdSymbols.enabled and id < Std.SPECIAL_ENGINE_BASE then
+    local vanilla, name = TbdSymbols.vanillaSpecial(id, function() return Std.specialIds(Natives.boundGame or "firered") end)
+    if not vanilla then
+      log_once("special", id, adapters and adapters.log, (name or "?") .. ", not a FireRed special")
+      return false, nil, false
+    end
+    id = vanilla
+  end
   local handler = Natives.ALLOW["special:" .. id]
   if handler then
     local yield, value = handler(ctx, adapters)
