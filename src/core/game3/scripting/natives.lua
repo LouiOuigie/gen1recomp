@@ -1119,6 +1119,9 @@ function Natives.resolveNative(addr)
   return Natives.ALLOW["native:" .. id]
 end
 
+-- name -> function(ctx, adapters) returning yield, value: specials of an imported ROM hack.
+Natives.MOD_SPECIALS = {}
+
 function Natives.special(ctx, specialId, adapters)
   Natives.ensureBound()
   local id = tonumber(specialId) or 0
@@ -1126,6 +1129,13 @@ function Natives.special(ctx, specialId, adapters)
   local TbdSymbols = require("src.import.gba.tbd_symbols")
   if TbdSymbols.enabled and id < Std.SPECIAL_ENGINE_BASE then
     local vanilla, name = TbdSymbols.vanillaSpecial(id, function() return Std.specialIds(Natives.boundGame or "firered") end)
+    -- The ROM hack's own C functions are supplied by its mod, by name; one given
+    -- for a FireRed name replaces the engine's (the hack may have changed it).
+    local own = name and Natives.MOD_SPECIALS[name]
+    if own then
+      local yield, value = own(ctx, adapters)
+      return yield and true or false, value, true
+    end
     if not vanilla then
       log_once("special", id, adapters and adapters.log, (name or "?") .. ", not a FireRed special")
       return false, nil, false
