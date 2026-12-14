@@ -89,6 +89,16 @@ function F.mapConstAt()
 end
 
 function F:tilesetSymbol(off)
+  -- A decomp-built ROM hack: the tileset's own symbol at that address, which also
+  -- names tilesets the hack added.
+  local TbdSymbols = require("src.import.gba.tbd_symbols")
+  if TbdSymbols.enabled then
+    for _, name in ipairs(TbdSymbols.namesAt(off)) do
+      local tileset = name:match("^gTileset_(.+)$")
+      if tileset then return tileset end
+    end
+    return nil
+  end
   local base = self.game == "leafgreen" and 0x2D4A74 or 0x2D4A94
   return require("src.import.gba.frlg_tileset_symbols")[off - base]
 end
