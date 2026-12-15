@@ -559,6 +559,33 @@ function SwitchSeq.beginTrainerSlideIn(st, opts)
   return true
 end
 
+-- pokefirered/data/battle_scripts_1.s:2953 BattleScript_RivalBattleLost: a battle
+-- that goes on after the player's loss (trainerbattle_earlyrival). The trainer
+-- calls back a Pokemon that still stands, then slides in to speak.
+function SwitchSeq.beginRivalLost(st, opts)
+  opts = opts or {}
+  SwitchSeq.reset()
+  SwitchSeq._st = st
+  SwitchSeq._headless = opts.headless and true or false
+  SwitchSeq._pushMsg = opts.pushMsg
+  SwitchSeq._onDone = opts.onDone
+  if SwitchSeq._headless then
+    finish()
+    return false
+  end
+  local steps = {}
+  local foe = st.enemy
+  if foe and (tonumber(foe.mon and foe.mon.hp) or 0) > 0 then
+    steps[#steps + 1] = { kind = "msg", data = { text = BattleText.get("STRINGID_TRAINER1MON1COMEBACK",
+      Adapter.fill(st, { side = "enemy", opponentMon1 = State.displayName(foe) })) } }
+    steps[#steps + 1] = { kind = "withdraw", data = { side = "enemy" } }
+  end
+  steps[#steps + 1] = { kind = "trainer_slide_in", data = { side = "enemy", picId = opts.picId } }
+  SwitchSeq._steps = steps
+  SwitchSeq._i = 1
+  return true
+end
+
 -- pokeemerald/data/battle_scripts_2.s:193
 function SwitchSeq.beginWallyThrow(st, opts)
   opts = opts or {}

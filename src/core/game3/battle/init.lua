@@ -1699,9 +1699,19 @@ local function handle_player_faint(opts)
   if not hasLiving then
     if st.link and st.enemy and st.foeParty then State.syncBattlerToParty(st.enemy, st.foeParty) end
     if st.link and not Engine.hasLivingMons(st.foeParty) then return D.linkDraw(st) end
-    Battle._pendingEnd = "lose"
-    Battle._phase = "ending"
-    D.pushBattleLost(st)
+    local function lost()
+      Battle._pendingEnd = "lose"
+      Battle._phase = "ending"
+      D.pushBattleLost(st)
+    end
+    if st.earlyRival and not Battle._headless then
+      -- pokefirered/data/battle_scripts_1.s:2953: the rival recalls his Pokemon
+      -- and slides in before his winning words.
+      SwitchSeq.beginRivalLost(st, { pushMsg = function(t) Ui.push(t) end, onDone = lost })
+      Battle._phase = "switching"
+      return
+    end
+    lost()
     return
   end
 
