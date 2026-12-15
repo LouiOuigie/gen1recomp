@@ -1757,7 +1757,9 @@ local function dispatch(vm, row)
               end
             end
             shouldHalt = true
-          elseif not lost then
+          elseif not lost or (earlyRival and rivalFlags % 2 == 1) then
+            -- pokefirered/src/battle_setup.c:973: an early-rival battle lost with
+            -- RIVAL_BATTLE_HEAL_AFTER also sets the trainer's flag.
             Flags.setFlag(store, ctx, trainerFlag, true)
             if a.onFlagChanged then a.onFlagChanged(trainerFlag, true) end
             if RseRematch then
