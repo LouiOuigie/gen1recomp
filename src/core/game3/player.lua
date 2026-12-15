@@ -1243,6 +1243,10 @@ local function finishStep(game)
 
   -- Surf landing / dismount state transitions
   local wasSurfing = Player.surfing or Player.dismounting
+  -- pokefirered/src/field_player_avatar.c:1682 Task_WaitStopSurfing: the jump ashore is a
+  -- held movement under locked controls, so it is not a step taken (no T_TILE_END for
+  -- field_control_avatar.c:107): no coord event, warp or step script runs for it.
+  local dismounted = Player.dismounting
   if Player.surfHopping then
     Player.surfHopping = false
     Player.surfing = true
@@ -1310,7 +1314,7 @@ local function finishStep(game)
     end
   end
 
-  if not onForcedTile and not stepConsumed then
+  if not onForcedTile and not stepConsumed and not dismounted then
     -- pokeemerald/src/field_control_avatar.c:485
     if Field.tryCoordEvents then
       stepConsumed = Field.tryCoordEvents(game, Player.cellX, Player.cellY) == true
