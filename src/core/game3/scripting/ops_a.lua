@@ -2065,7 +2065,15 @@ local function dispatch(vm, row)
     return true
   elseif op == "setobjectxyperm" or op == "setobjectxy" or op == "setobjectmovementtype"
       or op == "copyobjectxytoperm" then
-    if a.setObjectState then a.setObjectState(op, row) end
+    if a.setObjectState then
+      local state = row
+      if op == "setobjectxyperm" or op == "setobjectxy" then
+        -- pret ScrCmd_setobjectxy / ScrCmd_setobjectxyperm read the local id,
+        -- x and y through VarGet (src/scrcmd.c): a script may pass variables.
+        state = { var_get(store, ctx, row.localId or row[1]), var_get(store, ctx, row[2]), var_get(store, ctx, row[3]) }
+      end
+      a.setObjectState(op, state)
+    end
     return false
   elseif op == "multichoice" or op == "multichoicedefault" or op == "multichoicegrid" then
     -- Economy/UI pack: pick option 0 into VAR_RESULT unless host implements.
