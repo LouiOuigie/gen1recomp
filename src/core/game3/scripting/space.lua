@@ -578,7 +578,15 @@ function Space.resolveObjectGraphicsId(obj, neighbor)
     return graphics
   end
   -- src/event_object_movement.c:2045
-  if graphics and graphics >= 152 then graphics = 16 end
+  -- A ROM hack import (TBD_ROM_SYMBOLS) may have more object graphics than FireRed's 152.
+  local count = 152
+  local Tbd = require("src.import.gba.tbd_symbols")
+  if Tbd.enabled then
+    Space._tbdGfxCount = Space._tbdGfxCount
+      or math.floor(Tbd.span("gObjectEventGraphicsInfoPointers") / 4)
+    count = Space._tbdGfxCount
+  end
+  if graphics and graphics >= count then graphics = 16 end
   return graphics
 end
 
