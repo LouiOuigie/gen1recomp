@@ -1735,6 +1735,12 @@ local function dispatch(vm, row)
           if done or stopped then return end
           local lost = (result == "lose" or result == "whiteout" or result == "blackout")
           if RseRematch and RseRematch.isPlayerDefeated then lost = RseRematch.isPlayerDefeated(result) end
+          -- pokefirered/src/field_specials.c:153: `specialvar VAR_RESULT, GetBattleOutcome`
+          -- after a trainer battle reads gBattleOutcome of that battle.
+          do
+            local Natives = require("src.core.game3.scripting.natives")
+            if ctx and Natives.outcome_to_code then ctx.lastBattleOutcome = Natives.outcome_to_code(result) end
+          end
           -- pret: gSpecialVar_Result = TRUE if player defeated (early rival).
           if earlyRival then
             Flags.setVar(store, ctx, Ctx.VAR_RESULT, lost and 1 or 0)
