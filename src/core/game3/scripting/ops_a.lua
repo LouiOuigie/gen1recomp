@@ -1571,7 +1571,7 @@ local function dispatch(vm, row)
     -- pokefirered/include/constants/battle_setup.h:13
     local earlyRival = Opcodes.active():trainerBattleType(battleType) == "EARLY_RIVAL"
     -- pokefirered/src/battle_setup.c:899
-    local tutorialBattle = earlyRival and (rivalFlags % 4) ~= 0
+    local tutorialBattle = earlyRival and (rivalFlags % 4) == 3 -- (flags & RIVAL_BATTLE_TUTORIAL) == RIVAL_BATTLE_TUTORIAL
     local eventScript = row.eventScript
     local trainerFlag = Flags.trainerFlagId(trainerId)
     local VsSeeker = require("src.core.game3.vs_seeker")
