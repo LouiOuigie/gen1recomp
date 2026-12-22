@@ -84,6 +84,8 @@ local function scaled(ctx, geometry)
   else
     mapsec, header, x, y = def.regionMapSectionId, def, ctx.x, ctx.y
   end
+  -- A hack's Johto map: a map that is not Johto's (the Indigo Plateau) is at Johto's Plateau cell.
+  if ctx.johto and mapsec < sec("MAPSEC_NEW_BARK_TOWN") then mapsec = sec("MAPSEC_INDIGO_PLATEAU_JOHTO") end
   local dims = assert(geometry.dimensions[mapsec], "no sMapSectionDimensions row for mapsec " .. tostring(mapsec))
   local corner = assert(geometry.topLeft[mapsec], "no sMapSectionTopLeftCorners row for mapsec " .. tostring(mapsec))
   x = math.floor(tonumber(x) or 0) % 65536
@@ -103,6 +105,7 @@ end
 function Position.playerCell(ctx, geometry)
   local current = ctx.def(ctx.map).regionMapSectionId
   local num = slotNum(ctx.map)
+  if ctx.johto then return scaled(ctx, geometry) end
   for id, cell in pairs(FIXED) do
     if current == sec(id) then return cell[1], cell[2] end
   end
@@ -133,6 +136,8 @@ end
 
 -- src/region_map.c:1030-1049
 function Position.regionFor(mapsec, layouts)
+  local newBark = MapSectionsExtract.ID_TO_SECTION.MAPSEC_NEW_BARK_TOWN
+  if layouts[4] and newBark and mapsec >= newBark and mapsec < sec("MAPSEC_ONE_ISLAND") then return 4 end
   if mapsec < sec("MAPSEC_ONE_ISLAND") then return 0 end
   for j = 0, 2 do
     for _, m in ipairs(layouts.seviiMapsecs[j]) do

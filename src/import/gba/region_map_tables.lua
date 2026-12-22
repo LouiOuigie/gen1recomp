@@ -134,7 +134,11 @@ function RegionMapTables.readMapsecNames(get, romSize, base)
   local names = {}
   local order = {}
   local o = base
+  -- A ROM hack's sections may share a name string (PokemonTBD's two Plateaus), so its strings
+  -- are not one per section in a row: follow the pointer table.
+  local hack = require("src.import.gba.tbd_symbols").enabled
   for sec = Versions.MAPSEC_FIRST, Versions.MAPSEC_LAST do
+    if hack then o = assert(romPtrToOffset(u32le(get, Versions.MAPSEC_NAME_POINTERS + (sec - Versions.MAPSEC_FIRST) * 4), romSize)) end
     local name, next0 = RegionMapTables.decodeString(get, o)
     names[sec] = name
     order[#order + 1] = o

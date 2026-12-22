@@ -120,6 +120,42 @@ MapSectionsExtract.SECTIONS = {
 local Versions = require("src.import.gba.versions")
 local TextIR = require("src.core.game3.scripting.text_ir")
 
+-- A ROM hack may insert map sections before Sevii's (PokemonTBD inserts Johto's), which moves
+-- every FireRed id from ONE_ISLAND on. The rows above are FireRed's, so move them to where the
+-- hack has them, and name the inserted ones after the string their sMapNames pointer names.
+do
+  local Sym = require("src.import.gba.tbd_symbols")
+  if Sym.enabled then
+    local base, first = Sym.off("sMapNames"), 88
+    local firstSevii = 143 -- MAPSEC_ONE_ISLAND in FireRed
+    local rows, pointers, seviiAt = {}, {}, nil
+    for id = first, first + Sym.span("sMapNames") / 4 - 1 do
+      local at = Sym.u32(base + (id - first) * 4) - 0x08000000
+      for _, name in ipairs(Sym.namesAt(at)) do
+        local suffix = name:match("^sMapsecName_(.-)_?$")
+        if suffix then pointers[id] = suffix end
+      end
+      if pointers[id] == "ONE_ISLAND" then seviiAt = seviiAt or id end
+    end
+    assert(seviiAt, "map_sections_extract: no ONE ISLAND in the hack's sMapNames")
+    if seviiAt > firstSevii then
+      local used = {}
+      for id = first, firstSevii - 1 do
+        rows[id] = MapSectionsExtract.SECTIONS[id]
+        used[pointers[id] or ""] = true
+      end
+      for id = firstSevii, seviiAt - 1 do
+        local suffix = assert(pointers[id], "no name symbol for map section " .. id)
+        -- a name FireRed already has (the Plateau, VICTORY ROAD) is the Johto side's
+        if used[suffix] then suffix = suffix .. "_JOHTO" end
+        rows[id] = { id = "MAPSEC_" .. suffix, theme = "marble" }
+      end
+      for id = firstSevii, 196 do rows[seviiAt + id - firstSevii] = MapSectionsExtract.SECTIONS[id] end
+      MapSectionsExtract.SECTIONS = rows
+    end
+  end
+end
+
 -- Reverse index: symbolic MAPSEC_* name -> numeric mapsec.  Built once; only
 -- `name` is ever overlaid from the ROM, so `id` stays a stable key.
 MapSectionsExtract.ID_TO_SECTION = {}

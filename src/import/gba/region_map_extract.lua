@@ -61,6 +61,11 @@ end
 RegionMapExtract.MAP_WIDTH = 22
 RegionMapExtract.MAP_HEIGHT = 15
 RegionMapExtract.MAPSEC_NONE = 197
+-- A ROM hack with more map sections has a later "none"; one with a fifth map (PokemonTBD's
+-- Johto) has its layout and tilemap under these symbols.
+local Sym = require("src.import.gba.tbd_symbols")
+if Sym.enabled then RegionMapExtract.MAPSEC_NONE = 88 + Sym.span("sMapNames") / 4 end
+local JOHTO = Sym.enabled and Sym.off("sJohto_Tilemap") and Sym.off("sRegionMapSections_Johto") and true or false
 RegionMapExtract.REGIONS = { "kanto", "sevii123", "sevii45", "sevii67" }
 
 RegionMapExtract.SECTION_NAMES = {}
@@ -405,7 +410,13 @@ function RegionMapExtract.run(rom, cache, opts)
     sevii45 = Versions.REGION_MAP_SEVII45_TILEMAP,
     sevii67 = Versions.REGION_MAP_SEVII67_TILEMAP,
   }
-  for _, name in ipairs(RegionMapExtract.REGIONS) do
+  local regions, layoutOffs = {}, {}
+  for i, name in ipairs(RegionMapExtract.REGIONS) do regions[i], layoutOffs[i] = name, Versions.REGION_MAP_LAYOUTS[i] end
+  if JOHTO then
+    regions[5], layoutOffs[5] = "johto", Sym.off("sRegionMapSections_Johto")
+    tilemaps.johto = Sym.off("sJohto_Tilemap")
+  end
+  for _, name in ipairs(regions) do
     local map = lz(tilemaps[name], name .. " tilemap")
     put_image(name .. "_map", bake_bg(mapGfx, banks, map, map_width(map), 30, 20))
   end
@@ -483,9 +494,9 @@ function RegionMapExtract.run(rom, cache, opts)
 
   -- src/region_map.c:527, :3158-3171, :3359
   local layouts = { seviiMapsecs = {} }
-  for i, off in ipairs(Versions.REGION_MAP_LAYOUTS) do
+  for i, off in ipairs(layoutOffs) do
     local grid = u8_grid(rom, off, 2, RegionMapExtract.MAP_HEIGHT, RegionMapExtract.MAP_WIDTH)
-    layouts[i - 1] = { name = RegionMapExtract.REGIONS[i], map = grid[0], dungeon = grid[1] }
+    layouts[i - 1] = { name = regions[i], map = grid[0], dungeon = grid[1] }
   end
   do
     local sevii = u8_grid(rom, Versions.REGION_MAP_SEVII_MAPSECS, 1, 3, 30)[0]

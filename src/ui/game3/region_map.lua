@@ -28,7 +28,7 @@ local CANCEL_BUTTON_X, CANCEL_BUTTON_Y = 21, 13
 local SWITCH_BUTTON_X, SWITCH_BUTTON_Y = 21, 11
 
 -- src/region_map.c:29-35
-local REGION_IMAGES = { [0] = "kanto_map", "sevii123_map", "sevii45_map", "sevii67_map" }
+local REGION_IMAGES = { [0] = "kanto_map", "sevii123_map", "sevii45_map", "sevii67_map", "johto_map" }
 
 -- src/region_map.c:37-43
 RegionMap.MAPSECTYPE = {
@@ -61,7 +61,8 @@ local NAME_BOX = {
 local MAP_WINDOW = { 24, 16, 216, 160 }
 
 -- src/region_map.c:2952
-local MAP_LAYER_FLAGS = {
+local MAP_LAYER_FLAGS
+MAP_LAYER_FLAGS = {
   MAPSEC_PALLET_TOWN = "FLAG_WORLD_MAP_PALLET_TOWN",
   MAPSEC_VIRIDIAN_CITY = "FLAG_WORLD_MAP_VIRIDIAN_CITY",
   MAPSEC_PEWTER_CITY = "FLAG_WORLD_MAP_PEWTER_CITY",
@@ -243,6 +244,12 @@ function RegionMap.isFlagSet(flagName)
 end
 
 -- src/region_map.c:1024-1029
+-- A ROM hack's Johto map (region 4, only when its importer baked one). The hack's mod adds its
+-- towns' FLY flags here (by map section, a flag name or number), and says with johtoEverywhere
+-- when that map replaces Kanto's (PokemonTBD: during the Lockout).
+RegionMap.MAP_LAYER_FLAGS = MAP_LAYER_FLAGS
+RegionMap.johtoEverywhere = nil
+
 local function perm(name)
   if S then return S.perms[name] == true end
   local p = PERMISSIONS[RegionMap.mode]
@@ -435,7 +442,7 @@ end
 local function createFlyIcons()
   local list = {}
   if perm("flyDestinations") then
-    for region = 0, 3 do
+    for region = 0, RegionExtract.LAYOUTS[4] and 4 or 3 do
       for y = 0, MAP_HEIGHT - 1 do
         for x = 0, MAP_WIDTH - 1 do
           local mapsec = mapsecAt(region, "map", y, x)
@@ -453,7 +460,7 @@ end
 -- src/region_map.c:3581 CreateDungeonIcons
 local function createDungeonIcons()
   local list = {}
-  for region = 0, 3 do
+  for region = 0, RegionExtract.LAYOUTS[4] and 4 or 3 do
     for y = 0, MAP_HEIGHT - 1 do
       for x = 0, MAP_WIDTH - 1 do
         local mapsec = mapsecAt(region, "dungeon", y, x)
@@ -616,6 +623,7 @@ local function createMapCursor()
   local x, y = Position.playerCell({
     map = session.map, x = session.x, y = session.y,
     escapeWarp = session.escapeWarp, dynamicWarp = session.dynamicWarp, def = mapDef,
+    johto = selectedRegion() == 4,
   }, RegionExtract.GEOMETRY)
   RegionMap.cursorX, RegionMap.cursorY = x, y
   local c = S.cursor
@@ -1503,6 +1511,9 @@ local function newState(mode, session)
   -- src/region_map.c:1028
   if not RegionMap.isFlagSet("FLAG_SYS_SEVII_MAP_123") then perms.switchButton = false end
   local region = Position.regionFor(mapDef(session.map).regionMapSectionId, RegionExtract.LAYOUTS)
+  if RegionExtract.LAYOUTS[4] and RegionMap.johtoEverywhere and RegionMap.johtoEverywhere() then region = 4 end
+  -- Johto has its own map only: no switching to Kanto's, and no dungeon previews (they are Kanto's)
+  if region == 4 then perms.switchButton, perms.mapPreview = false, false end
   return {
     type = mode,
     perms = perms,
