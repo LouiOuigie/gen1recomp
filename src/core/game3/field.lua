@@ -248,7 +248,11 @@ function Field.update(_dt)
       local world = game and (game.overworld or game.world)
       if not (Space._deferOnFrameForFade and world and world.mapSetup)
           -- pokefirered/src/overworld.c:1403
-          and not Field.callbackPending() then
+          and not Field.callbackPending()
+          -- pokefirered/src/field_screen_effect.c:387: after a white-out the controls stay
+          -- locked until the healing script ends; the map's ON_FRAME waits for that.
+          and not (package.loaded["src.ui.game3.whiteout_rush"]
+            and package.loaded["src.ui.game3.whiteout_rush"].holdsField()) then
         local claiming = Space._pendingOnFrame
         Space._pendingOnFrame = false
         Space._deferOnFrameForFade = false

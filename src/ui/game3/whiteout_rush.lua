@@ -23,6 +23,7 @@ function Rush.start(game, session, opts)
   -- pokefirered/src/field_screen_effect.c:414, :421
   local key = opts.home and "gText_PlayerScurriedBackHome" or "gText_PlayerScurriedToCenter"
   local text = RomText.plain(key, { playerName = name })
+  Rush._fading = false
   Rush._state = {
     phase = "hold",
     frames = 0,
@@ -44,6 +45,12 @@ function Rush.isActive()
   return Rush._state ~= nil
 end
 
+-- The sequence owns the field until its script has started: also during the fade
+-- after the text, when the screen is gone but nothing runs yet.
+function Rush.holdsField()
+  return Rush._state ~= nil or Rush._fading == true
+end
+
 function Rush.phase()
   return Rush._state and Rush._state.phase
 end
@@ -58,7 +65,9 @@ local function finish()
   Stack.pop(Rush.ID)
   local Fade = require("src.ui.game3.fade")
   -- pokefirered/src/field_screen_effect.c:434
+  Rush._fading = true
   Fade.begin(Fade.MODE.FROM_BLACK, 1, function()
+    Rush._fading = false
     local Space = package.loaded["src.core.game3.scripting.space"]
     if not (Space and Space.startScript) then return end
     -- pokefirered/src/field_screen_effect.c:441
