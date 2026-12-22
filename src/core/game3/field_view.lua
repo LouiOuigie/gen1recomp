@@ -1070,32 +1070,7 @@ local function connectedTo(Map, def)
   return false
 end
 
-local function tileWarpBorder(from, layout, pair, camX, camY, cols, rows)
-  local ts = nativeAtlasByPair[pair]
-  local w, h = layout.borderWidth, layout.borderHeight
-  if not (ts and ts.image and layout.borderMids and w and w > 0 and h and h > 0) then return end
-  local key = voidKeys[pair]
-  local under = ensure_batch(from.under, key, ts.image, cols * rows)
-  if not under then return end
-  local over = ts.layered and ts.overImage and ensure_batch(from.over, key, ts.overImage, cols * rows)
-  local native = modNativeTileset()
-  under:clear()
-  if over then over:clear() end
-  from.bx, from.by = math.floor(camX / CELL) - 1, math.floor(camY / CELL) - 1
-  from.dx, from.dy = 0, 0
-  for y = 0, rows - 1 do
-    for x = 0, cols - 1 do
-      local mid = layout.borderMids[(from.by + y) % h * w + (from.bx + x) % w + 1]
-      local slot = native.slotFor(ts, mid)
-      if slot then
-        under:add(native.quad(ts, slot), x * CELL, y * CELL)
-        if over then over:add(native.overQuad(ts, slot), x * CELL, y * CELL) end
-      end
-    end
-  end
-end
-
-local function beginVoidFade(Map, mapDef, camX, camY, voidMode, cols, rows)
+local function beginVoidFade(Map, mapDef, camX, camY, voidMode)
   local prev = FieldView._voidMapDef
   if prev == mapDef and FieldView._voidMode == voidMode then return end
   local oldMode = FieldView._voidMode
@@ -1103,6 +1078,8 @@ local function beginVoidFade(Map, mapDef, camX, camY, voidMode, cols, rows)
   releaseVoidFrom(FieldView._voidFrom)
   FieldView._voidFrom = nil
   if not (prev and oldMode == "map" and voidMode == "map" and FieldView._lastCamX) then return end
+  -- Through a door the old map must not show: FireRed fades the new one in from black.
+  if not connectedTo(Map, prev) then return end
   local from = { under = {}, over = {}, bx = FieldView._nativeBaseBx or FieldView._nativeBx or 0,
     by = FieldView._nativeBaseBy or FieldView._nativeBy or 0,
     dx = FieldView._lastCamX - camX, dy = FieldView._lastCamY - camY, t = 0 }
@@ -1113,9 +1090,6 @@ local function beginVoidFade(Map, mapDef, camX, camY, voidMode, cols, rows)
         store[1][k] = nil
       end
     end
-  end
-  if not connectedTo(Map, prev) and prev.midLayout then
-    tileWarpBorder(from, prev.midLayout, prev.pair or prev.midLayout.pair, camX, camY, cols, rows)
   end
   if next(from.under) then
     FieldView._voidFrom = from
@@ -1246,7 +1220,7 @@ local function drawNativeTiles(mapDef, camX, camY, canvasW, canvasH, prepareOnly
     or require("src.core.game3.map")
   local VoidFill = require("src.core.game3.void_fill")
   local voidMode = VoidFill.normalize(VoidFill.mode)
-  beginVoidFade(Map, mapDef, camX, camY, voidMode, cols, rows)
+  beginVoidFade(Map, mapDef, camX, camY, voidMode)
 
   local underStore = FieldView._nativeBatches
   if not underStore then
