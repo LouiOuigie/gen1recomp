@@ -61,8 +61,9 @@ local function resolve_text(vm, ptr)
   if type(ptr) == "string" then
     return vm:getText(ptr)
   end
-  -- pokeruby/src/text.c:196
-  if ptr == 0x020234CC and type(vm.ctx.stringVars[4]) == "string" then
+  -- gStringVar4, a text built by a special: pokeruby/src/text.c:196 and
+  -- FireRed's (`msgbox gStringVar4`).
+  if (ptr == 0x020234CC or ptr == 0x02021D18) and type(vm.ctx.stringVars[4]) == "string" then
     return TextIR.fromAscii(vm.ctx.stringVars[4])
   end
   local key = Opcodes.key(ptr)

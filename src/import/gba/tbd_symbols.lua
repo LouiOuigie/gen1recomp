@@ -269,11 +269,13 @@ function M.fixVersions(Versions, versionTable)
       spec.attr_bytes = bytes / 16 * 4
     end
   end
-  -- Global scripts the hack added (EventScript_*, absent from FireRed's symbols):
-  -- only its C code starts them, so no map event leads the importer to them.
-  -- They become named scripts like FireRed's own (Space.startScript(name)).
+  -- Global scripts the hack added (EventScript_* and the Bug-Catching Contest's,
+  -- absent from FireRed's symbols): only its C code starts them, so no map event
+  -- leads the importer to them. They become named scripts like FireRed's own
+  -- (Space.startScript(name)).
   for name, at in pairs(s.hackByName) do
-    if name:find("^EventScript_") and not s.vanillaByName[name] and Versions.NAMED_SCRIPTS[name] == nil then
+    if (name:find("^EventScript_") or name:find("^BugContest_EventScript_"))
+        and not s.vanillaByName[name] and Versions.NAMED_SCRIPTS[name] == nil then
       Versions.NAMED_SCRIPTS[name] = at[1] - ROM_BASE
       changed[#changed + 1] = "NAMED_SCRIPTS." .. name
     end
