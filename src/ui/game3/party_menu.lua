@@ -218,7 +218,7 @@ local function submenu_actions(actions, fmNames, gfm)
       if label == nil and callbackRow(row) then
         label = (row.move ~= nil and fieldMoveLabel(row.move, gfm)) or ""
       end
-      rows[i] = { label = label, action = row.action, onSelect = row.onSelect }
+      rows[i] = { label = label, action = row.action, onSelect = row.onSelect, fieldMove = row.fieldMove }
     end
   end
   PartyMenu._actionParty = PartyMenu._party
@@ -3283,7 +3283,8 @@ local function draw_party()
         Window.cursorPx(popX * 8 + ins.cursorX, rowY)
       end
       local action = type(act) == "table" and act.action or act
-      local isFm = PartyMenu._fieldMoveNames and PartyMenu._fieldMoveNames[action]
+      local isFm = (type(act) == "table" and act.fieldMove)
+        or (PartyMenu._fieldMoveNames and PartyMenu._fieldMoveNames[action])
       local col = isFm and (FrlgFont.COLOR.BLUE or FrlgFont.COLOR.MALE_NPC) or FrlgFont.COLOR.NORMAL
       FrlgFont.draw(texts[i], popX * 8 + ins.actX, rowY, { colors = col })
     end
