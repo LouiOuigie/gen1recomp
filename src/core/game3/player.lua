@@ -1066,7 +1066,9 @@ function Player.scriptStep(dir, run, slow, fast, frames)
   if Player.moving then return false end
   local d = DELTA[dir or Player.facing]
   if not d then return false end
-  Player.facing = dir or Player.facing
+  -- pokefirered/src/event_object_movement.c:6796: after lock_facing_direction a
+  -- scripted step moves the player without turning them (a shove, a knock-back).
+  if not Player.facingLocked then Player.facing = dir or Player.facing end
   local tx, ty = Player.cellX + d[1], Player.cellY + d[2]
   local Collision = package.loaded["src.core.game3.collision"]
   if Collision and Collision._grid and Collision._grid[1] ~= nil and not Collision.inBounds(tx, ty) then
@@ -1075,7 +1077,7 @@ function Player.scriptStep(dir, run, slow, fast, frames)
     local mapBlock = session and lazyReq("src.core.game3.profile").forSession(session).map
     if mapBlock and mapBlock.scriptConnections then
       -- pokeemerald/src/fieldmap.c:603
-      local lx, ly = Collision.scriptConnection(nil, Player.cellX, Player.cellY, Player.facing)
+      local lx, ly = Collision.scriptConnection(nil, Player.cellX, Player.cellY, dir or Player.facing)
       if lx then tx, ty = lx, ly end
     end
   end
@@ -1099,7 +1101,7 @@ function Player.scriptJump(dir, distance)
   distance = distance or 1
   local d = DELTA[dir or Player.facing]
   if not d then return false end
-  Player.facing = dir or Player.facing
+  if not Player.facingLocked then Player.facing = dir or Player.facing end
   pcall(function()
     local Audio = lazyReq("src.core.game3.audio")
     local SE = lazyReq("src.core.game3.se_ids")

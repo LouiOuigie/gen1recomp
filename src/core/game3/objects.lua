@@ -1613,7 +1613,8 @@ local function advanceTrack(lid, tr, game)
       end
     elseif act.kind == "lock_facing" then
       -- pokefirered/src/event_object_movement.c:6796 MovementAction_LockFacingDirection_Step0
-      if eo and eo ~= Player() then eo.facingLocked = act.locked and true or false end
+      -- The player too: a script shoves them without turning them (Player.scriptStep).
+      if eo then eo.facingLocked = act.locked and true or false end
     elseif act.kind == "animate" then
       -- pokefirered/src/event_object_movement.c:7040 MovementAction_DisableAnimation_Step0
       if eo and eo ~= Player() then eo.inanimate = act.inanimate and true or false end
