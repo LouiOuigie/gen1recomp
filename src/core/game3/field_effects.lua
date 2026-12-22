@@ -640,6 +640,10 @@ end
 
 local function bird_attach_player(b)
   if not b.attached then return end
+  if b.rider then -- somebody else rides (startFlyOut's rider)
+    b.rider.offset(b.x + b.x2 - PLAYER_SPRITE_X - b.rider.dx, b.y + b.y2 - 8 - PLAYER_SPRITE_Y - b.rider.dy)
+    return
+  end
   local P = fly_player()
   if not P then return end
   P.spriteXOffset = b.x + b.x2 - PLAYER_SPRITE_X
@@ -739,7 +743,10 @@ local function fly_clear_player(P)
 end
 
 -- pokefirered/src/field_effect.c:3252 FlyOutFieldEffect_BirdLeaveBall
-function FieldEffects.startFlyOut(onFlownOff)
+-- `rider` (optional): somebody other than the player leaves by Fly, as a ROM hack's
+-- NPC does. { dx, dy = its place relative to the player in pixels, face = fn(dir),
+-- offset = fn(x, y) moves its sprite, hide = fn() }. The player stays put.
+function FieldEffects.startFlyOut(onFlownOff, rider)
   load_sheet("fly_bird", FLY_BIRD_W, FLY_BIRD_H, FLY_BIRD_FRAMES)
   local anim = {
     kind = "fly_out",
@@ -748,12 +755,67 @@ function FieldEffects.startFlyOut(onFlownOff)
     tTimer = 0,
     gender = player_gender(),
     onDone = onFlownOff,
+    rider = rider,
   }
   table.insert(FieldEffects._anims, anim)
   return anim
 end
 
+local function step_rider_fly_out(a)
+  local st, r = a.state, a.rider
+  if st == "leave_ball" then
+    a.bird = new_bird()
+    a.bird.cb = "leave"
+    a.state = "wait_leave"
+  elseif st == "wait_leave" then
+    if a.bird.done then
+      a.state = "swoop"
+      a.tTimer = 16
+      r.face("left")
+    end
+  elseif st == "swoop" then
+    if a.tTimer ~= 0 then a.tTimer = a.tTimer - 1 end
+    if a.tTimer == 0 then
+      a.state = "jump_on"
+      play_se(se_id("SE_M_FLY", 151))
+      bird_start_swoop(a.bird)
+      a.bird.x, a.bird.y = a.bird.x + r.dx, a.bird.y + r.dy
+    end
+  elseif st == "jump_on" then
+    a.tTimer = a.tTimer + 1
+    if a.tTimer >= 8 then
+      a.jump = 0
+      a.state = "fly_off"
+      a.tTimer = 0
+    end
+  elseif st == "fly_off" then
+    a.tTimer = a.tTimer + 1
+    if a.tTimer >= 10 then
+      a.jump = nil
+      local b = a.bird
+      b.attached, b.rider = true, r
+      b.anim = 0 -- the bird alone: its other frames carry the player
+      b.aff = { kind = "out", k = 0, scale = 256, rot = 0 }
+      b.cb = "with_player"
+      a.state = "wait_off"
+    end
+  elseif st == "wait_off" then
+    if a.bird.done then
+      r.hide()
+      return true
+    end
+  end
+  if a.bird then bird_step(a.bird, a.gender) end
+  if a.jump then
+    r.offset(0, JUMP_Y_HIGH[a.jump + 1] or 0)
+    a.jump = a.jump + 1
+    if a.jump >= #JUMP_Y_HIGH then a.jump = nil end
+  end
+  return false
+end
+
 local function step_fly_out(a)
+  if a.rider then return step_rider_fly_out(a) end
   local P = fly_player()
   if not P then return true end
   local st = a.state
