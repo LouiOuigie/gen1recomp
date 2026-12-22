@@ -696,6 +696,9 @@ function Credits.start(opts)
       sprite = { y = 0, color = BLACK }, screen = { y = 0, color = BLACK },
     },
   }
+  -- pokefirered/src/credits.c:776 ResetPaletteFade: a script that faded the screen
+  -- out before `special DoCredits` must not leave the credits under that fade.
+  require("src.ui.game3.fade").clear()
   local FieldView = require("src.core.game3.field_view")
   FieldView.hideActors = true
   FieldView.setCameraPanning(0, 0)
