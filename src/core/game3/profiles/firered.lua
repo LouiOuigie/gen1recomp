@@ -7,6 +7,9 @@ return {
 
   map = {
     prefixes = { "FR_", "SEVII_" },
+    -- pokefirered/src/field_fadetransition.c: the controls stay locked until the player has
+    -- walked out of the door, so a map's ON_FRAME script cannot start during the walk.
+    onFrameAfterWarpExit = true,
     enginePrefix = "FR_",
     legacyPrefixes = { "SEVII_" },
     newGameStart = {
