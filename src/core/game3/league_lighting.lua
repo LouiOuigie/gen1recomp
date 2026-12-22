@@ -13,7 +13,8 @@ local FLAG_TEMP_4 = 0x4
 local FLAG_TEMP_5 = 0x5
 
 -- pokefirered/src/field_specials.c:2143
-local CHAMPIONS_ROOM = "FR_POKEMON_LEAGUE_CHAMPIONS_ROOM"
+-- A mod adds a ROM hack's own Champion's room (PokemonTBD's InChampionsRoom).
+LeagueLighting.CHAMPIONS_ROOMS = { FR_POKEMON_LEAGUE_CHAMPIONS_ROOM = true }
 
 local function data()
   if LeagueLighting._data then return LeagueLighting._data end
@@ -102,7 +103,7 @@ function LeagueLighting.start(mapId)
   -- pokefirered/src/overworld.c:2105
   restore(LeagueLighting.task)
   LeagueLighting.stop()
-  local set = mapId == CHAMPIONS_ROOM and d.champion or d.e4
+  local set = LeagueLighting.CHAMPIONS_ROOMS[mapId] and d.champion or d.e4
   local st = {
     mapId = mapId or currentMap(),
     set = set,

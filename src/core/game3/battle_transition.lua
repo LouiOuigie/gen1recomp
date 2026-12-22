@@ -1501,7 +1501,12 @@ local function newFx(tid, opts)
   fx.mugKey = Ids.MUGSHOT_BY_ID[tid]
   local g = opts and opts.playerGender
   fx.female = (g == 1 or g == "female")
-  if fx.mugKey then fx.mug = mugshotFor(Ids, fx.mugKey, fx.female) end
+  if fx.mugKey then
+    fx.mug = mugshotFor(Ids, fx.mugKey, fx.female)
+    -- A ROM hack may borrow a mugshot transition for a trainer of its own
+    -- (PokemonTBD's battle_transition.c:2161): the caller names the picture.
+    if fx.opts.mugshotPic then fx.mug.pic = fx.opts.mugshotPic end
+  end
   if def.init then def.init(fx) end
   return fx
 end
