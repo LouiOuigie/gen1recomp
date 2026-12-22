@@ -541,7 +541,9 @@ local function build_trainer(st, opts)
     State.displayName(st.enemy),
     { rivalName = opts.rivalName })
   local info = strings.info or {}
-  local enemyBalls = enemy_party_balls(st.foeParty, info.partySize or (st.foeParty and #st.foeParty) or 1)
+  -- The party actually fielded, not the trainer record's size: a mod may give a
+  -- trainer another party (the trainer.party hook).
+  local enemyBalls = enemy_party_balls(st.foeParty, st.foeParty and #st.foeParty or info.partySize or 1)
   if st.trainerB and st.foeHalf then
     -- pokeemerald/src/battle_interface.c:1597
     local slots = {}
