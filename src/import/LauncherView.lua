@@ -1644,25 +1644,13 @@ local GAME_TABS = {
 }
 
 local HEADER_TABS = {
-  { id = "box", key = "tab-box", glyph = true, beta = true },
+  { id = "box", key = "tab-box", glyph = true },
   { id = "mods",   key = "tab-mods" },
-  { id = "online", key = "tab-online", glyph = true, beta = true },
-  { id = "skins",  key = "tab-skins", glyph = true, beta = true },
+  { id = "online", key = "tab-online", glyph = true },
+  { id = "skins",  key = "tab-skins", glyph = true },
 }
 
 LauncherView.HEADER_TABS = HEADER_TABS
-
-local BETA_TAG_OPTS = { fill = true, bold = true, ink = PAL.inverse }
-
-local function drawBetaTag(x, y, w, h)
-  Kit.tag(x, y, w, h, "BETA", PAL.yellow, BETA_TAG_OPTS)
-end
-
-local function overlayBeta(tx, ty, w, tabH, m)
-  local bh = math.floor(11 * m.s)
-  local bw = math.min(w, Kit.textWidth("micro", "BETA") + math.floor(10 * m.s))
-  drawBetaTag(tx + (w - bw) / 2, ty + tabH - bh - math.floor(2 * m.s), bw, bh)
-end
 
 local TAB_ICONS = { box = "package", mods = "puzzle", online = "globe",
   skins = "paintbrush" }
@@ -1904,7 +1892,6 @@ local function buildHeader(imp, m)
     o.image = t.icon
     o.action = chrome.tab[t.id]
     btn(imp, tx, ty, w, tabH, t.key, "", o)
-    if t.beta then overlayBeta(tx, ty, w, tabH, m) end
     Kit.textCenter("micro", Strings(TAB_LABELS[t.id]), tx, ty + tabH + 3 * m.s, w,
       o.active and PAL.text or PAL.muted)
     tx = tx + w + tabGap
@@ -2405,23 +2392,17 @@ local function buildGamePanel(imp, x, y, w, availH, m, version, budgetH)
   local gap = math.floor(8 * m.s)
   local titleH = Kit.textHeight("title")
   local tagH = Kit.textHeight("micro") + math.floor(10 * m.s)
-  local betaW = info and info.beta and (Kit.textWidth("micro", "BETA") + 12 * m.s) or 0
   local status = ready and Strings("Ready")
     or imp.baseRoms and imp.baseRoms[version] and Strings("ROM FOUND")
     or locked and Strings("COMING SOON") or Strings("ROM REQUIRED")
   local statusColor = ready and PAL.green or locked and PAL.steel or PAL.yellow
   local statusW = Kit.textWidth("micro", status) + 18 * m.s
   local nameW = Kit.textWidth("title", gameName)
-  local inline = nameW + betaW + statusW + 4 * gap + 150 * m.s <= w
-  local titleW = inline and w - betaW - statusW - 4 * gap - 150 * m.s
-    or w - (betaW > 0 and betaW + gap or 0)
+  local inline = nameW + statusW + 3 * gap + 150 * m.s <= w
+  local titleW = inline and w - statusW - 3 * gap - 150 * m.s or w
   local title = Kit.ellipsize("title", gameName, titleW)
   Kit.textBold("title", title, x, y, PAL.heading)
   local tx = x + Kit.textWidth("title", title) + gap
-  if betaW > 0 then
-    drawBetaTag(tx, y + (titleH - tagH) / 2, betaW, tagH)
-    tx = tx + betaW + gap
-  end
   local sy = y + (titleH - tagH) / 2
   if not inline then tx, sy = x, y + titleH + math.floor(4 * m.s) end
   Kit.tag(tx, sy, statusW, tagH, status, statusColor)
@@ -2633,6 +2614,7 @@ local function currentSort(imp, scope)
     if ok and type(opts) == "table" and type(opts.modSort) == "string" then
       sortKey = opts.modSort
     end
+    imp._modSortDefault = true
     sortKey = sortKey or "popularity"
     imp.modSort = sortKey
   end
@@ -3637,13 +3619,15 @@ local function buildFindPanel(imp, x, y, w, availH, m)
   end
 
   local sortKey = currentSort(imp, "find")
+  local pinFeatured = imp._modSortDefault == true
+  local cacheKey = pinFeatured and (sortKey .. "+featured") or sortKey
 
   -- Same caching rule as the MODS tab: the comparator allocates, so only
   -- re-sort when the inputs actually change.
   local statsSort = sortKey ~= "name"
   local rev = statsSort and (imp._findStatsRev or 0) or 0
   local fcache = imp._findSortCache
-  if sortCacheOk(fcache, rows, sortKey, rev, imp._findStatsPending ~= nil) then
+  if sortCacheOk(fcache, rows, cacheKey, rev, imp._findStatsPending ~= nil) then
     rows = fcache.list
   else
     local scratch = imp._findSortScratch or {}
@@ -3663,7 +3647,8 @@ local function buildFindPanel(imp, x, y, w, availH, m)
     sortAsc = sortKey == "name"
     table.sort(scratch, decCompare)
     local sorted = undecorate(scratch, n)
-    imp._findSortCache = { src = rows, key = sortKey, rev = rev,
+    if pinFeatured then sorted = require("src.mods.ModIndex").pinFeatured(sorted) end
+    imp._findSortCache = { src = rows, key = cacheKey, rev = rev,
       at = Kit.time, list = sorted }
     rows = sorted
   end
@@ -3704,6 +3689,10 @@ local function buildFindPanel(imp, x, y, w, availH, m)
     -- green check when the mod is already installed.
     local hot = Kit.hover(x, ry, w, rowH)
     Kit.card(x, ry, w, rowH, hot)
+    if entry.featured then
+      Theme.strokeRounded(x, ry, w, rowH, PAL.railGold, 1,
+        math.max(2, math.floor(2 * m.s)), Theme.radius())
+    end
     local pad = math.floor(12 * m.s)
     local px, inner = x + pad, w - 2 * pad
     local ly = ry + math.floor(8 * m.s)
@@ -3803,6 +3792,15 @@ local function buildFindPanel(imp, x, y, w, availH, m)
       Loader.dot(bx + sw, by2, dh)
       Kit.text("small", Strings("Checking..."),
         bx + sw + dh + math.floor(6 * m.s), by2, PAL.muted)
+    end
+    if entry.featured then
+      local label = Strings("FEATURED")
+      local fh = Kit.textHeight("micro") + math.floor(4 * m.s)
+      local fw = Kit.textWidth("micro", label) + math.floor(14 * m.s)
+      local fx, fy = x + math.floor(10 * m.s), ry - math.floor(fh / 2)
+      Theme.fillRounded(fx, fy, fw, fh, PAL.railGold, 1, math.floor(fh / 2))
+      Kit.textCenterBold("micro", label, fx,
+        fy + (fh - Kit.textHeight("micro")) / 2, fw, PAL.inverse)
     end
   end
 
@@ -4747,6 +4745,7 @@ local function buildSortModal(imp, m)
       kind = (cur == key) and "primary" or "ghost", font = "small",
       action = function()
         imp.modSort = key
+        imp._modSortDefault = false
         imp._sortPopup = nil
         pcall(function()
           local SaveData = require("src.core.SaveData")

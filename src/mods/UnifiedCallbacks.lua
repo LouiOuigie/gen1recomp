@@ -35,7 +35,7 @@ names("events", 1, [[
   link.connected link.ended link.battle_ended link.desync pokemon.received
   trade.completed
 ]])
-names("events", 1, "script.started script.ended mod.options_changed")
+names("events", 1, "script.started script.ended mod.options_changed session.ending")
 names("events", 2, [[
   intro.boot.copyright intro.boot.gamefreak intro.boot.title intro.boot.movie
   intro.boot.movie_ended clock.day_changed phone.call_received radio.channel
@@ -67,6 +67,7 @@ names("hooks", 1, [[
   battle.field_residual pokemon.level_visible
 ]])
 names("hooks", 1, "battle.style catch.nickname catch.party_full transition.style")
+names("hooks", 1, "partner.species")
 names("hooks", 2, [[
   shiny.roll gender.roll held_item.trigger breeding.compatibility phone.contact_list
   battle.enemy_switch_or_item
@@ -92,6 +93,7 @@ nativeTo("events", GEN2_VERSIONS .. " " .. GEN3_VERSIONS, [[
   roamer.moved roamer.encountered
 ]])
 nativeTo("hooks", GEN2_VERSIONS, "phone.contact_list")
+nativeTo("hooks", "yellow", "partner.species")
 nativeTo("hooks", GEN2_VERSIONS .. " " .. GEN3_VERSIONS, [[
   shiny.roll gender.roll held_item.trigger breeding.compatibility battle.enemy_switch_or_item
 ]])
@@ -117,7 +119,7 @@ sites("events", "123", [[
   music.stopped player.warped pokemon.before_give pokemon.caught pokemon.evolved
   pokemon.level_up pokemon.move_learned pokemon.received save.created
   save.loaded save.loading save.writing screen.popped screen.pushed
-  script.ended script.started sound.played
+  script.ended script.started session.ending sound.played
   world.blacked_out world.block_replaced world.boulder_moved
   world.interacted world.npc_spawned world.object_toggled world.stepped
   world.trainer_engaged
@@ -170,6 +172,7 @@ sites("hooks", "23", [[
 sites("hooks", "2", [[
   phone.contact_list
 ]])
+sites("hooks", "1", "partner.species")
 
 function UnifiedCallbacks.catalog()
   return { events = shallow(catalogs.events), hooks = shallow(catalogs.hooks) }

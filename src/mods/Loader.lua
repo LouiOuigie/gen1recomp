@@ -28,6 +28,7 @@ local Runtime = require("src.mods.Runtime")
 local Steps = require("src.mods.Steps")
 local Net = require("src.mods.Net")
 local Job = require("src.mods.Job")
+local ModThreads = require("src.mods.ModThreads")
 local LoadOrder = require("src.mods.LoadOrder")
 
 local Loader = {}
@@ -1583,6 +1584,7 @@ function Loader:_api(mod)
         return {
           available = function() return Net.available() end,
           get = function(_, url, opts) return Net.get(loader, modId, url, opts) end,
+          request = function(_, url, opts) return Net.request(loader, modId, url, opts) end,
           poll = function(_, handle) return Net.poll(loader, modId, handle) end,
           release = function(_, handle) return Net.release(loader, modId, handle) end,
           cancel = function(_, handle) return Net.cancel(loader, modId, handle) end,
@@ -1593,7 +1595,8 @@ function Loader:_api(mod)
           .. "manifest.json"):format(modId), 2)
       end
       return { available = function() return false end,
-               get = refuse, poll = refuse, release = refuse, cancel = refuse }
+               get = refuse, request = refuse, poll = refuse, release = refuse,
+               cancel = refuse }
     end)(),
     -- One-way crash-log reporting to the https URL the manifest declares in
     -- log_url.  The destination is reviewed at load, not chosen per call, so
@@ -2250,6 +2253,7 @@ function Loader:load(data, opts)
       self.journal = nil
       if success then
         mod.state = "loaded"
+        ModThreads.modCodeRan = true
         self.loaded[#self.loaded + 1] = mod
         self.order[#self.order + 1] = modId
         self:_checkLinkClaims(mod)
