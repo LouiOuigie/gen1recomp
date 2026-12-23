@@ -314,7 +314,12 @@ function Gen3Compat.partyNums(party)
     end
     row.moveIds = nil
     if mon.heldItem ~= nil then
-      row.heldItem = Gen3Compat.itemId(mon.heldItem)
+      -- an untouched name keeps its number: KING'S ROCK does not come back from its name
+      if mon.heldItemId and mon.heldItem == Gen3Compat.itemName(mon.heldItemId) then
+        row.heldItem = mon.heldItemId
+      else
+        row.heldItem = Gen3Compat.itemId(mon.heldItem)
+      end
     end
     row.heldItemId = nil
     out[i] = row
