@@ -219,6 +219,9 @@ function Weather.set(id)
     return
   end
   Weather._pending = tonumber(id) or Weather.NONE
+  -- pokefirered's setweather sets the saved weather: it outlasts the map header's, applied after
+  -- ON_TRANSITION, and shows on the way back from a battle even without doweather.
+  Weather._scriptSaved = { map = currentMapId(), id = Weather._pending }
 end
 
 function Weather.doWeather()
@@ -240,6 +243,7 @@ function Weather.reset()
     Weather.setSavedFromHeader(def and def.weather or Weather.NONE)
     return
   end
+  Weather._scriptSaved = nil
   Weather._pending = Weather.NONE
   Weather.current = Weather.NONE
   Weather._active = false
@@ -277,6 +281,12 @@ function Weather.apply(id, opts)
     return
   end
 
+  local pinned = Weather._scriptSaved
+  if pinned and pinned.map == currentMapId() then
+    id = pinned.id
+  else
+    Weather._scriptSaved = nil
+  end
   Weather.current = tonumber(id) or Weather.NONE
   Weather._active = Weather.current ~= Weather.NONE and Weather.current ~= Weather.SUNNY
 
@@ -311,8 +321,19 @@ function Weather.suspend()
   Weather._suspended = true
 end
 
+-- pokefirered's DoCurrentWeather after a map's ON_TRANSITION and on the way back to the field:
+-- a script's setweather on this map is what shows.
+function Weather.applyScripted()
+  local pinned = Weather._scriptSaved
+  if not rseEngine() and pinned and pinned.map == currentMapId() and pinned.id ~= Weather.current then
+    Weather.apply(pinned.id)
+  end
+end
+
 function Weather.resume()
+  local back = Weather._suspended
   Weather._suspended = false
+  if back then Weather.applyScripted() end
 end
 
 function Weather.isSuspended()

@@ -829,6 +829,8 @@ function Map.load(mod, game, mapId, opts)
     if Weather and Weather.getSaved() ~= savedBefore then
       if opts.seamless then Weather.doCurrent() else Weather.resumePaused() end
     end
+    -- pokefirered/src/overworld.c:799 DoCurrentWeather: an ON_TRANSITION setweather shows
+    if not isRse then require("src.core.game3.weather").applyScripted() end
   elseif Space and Space.onMapEnter then
     Space.onMapEnter(mod or Runtime._mod, mapId, game, world)
   end
