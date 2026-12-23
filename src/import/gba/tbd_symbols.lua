@@ -280,6 +280,14 @@ function M.fixVersions(Versions, versionTable)
       changed[#changed + 1] = "NAMED_SCRIPTS." .. name
     end
   end
+  -- Likewise the hack's own global texts (Text_*) that no script points to,
+  -- because the engine's copy of the script that shows them is Lua.
+  for name, at in pairs(s.hackByName) do
+    if name:find("^Text_") and not s.vanillaByName[name] and Versions.NAMED_TEXTS[name] == nil then
+      Versions.NAMED_TEXTS[name] = at[1] - ROM_BASE
+      changed[#changed + 1] = "NAMED_TEXTS." .. name
+    end
+  end
   M.changed = changed
   if os.getenv("TBD_ROM_SYMBOLS_VERBOSE") == "1" then
     for _, line in ipairs(changed) do print("[tbd_symbols] " .. line) end

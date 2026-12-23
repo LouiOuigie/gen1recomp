@@ -1841,13 +1841,24 @@ local function dispatch(vm, row)
           Audio.playSong(song)
         end
       end
-      if hasIntro then
-        a.openMessageAsync(introText, function()
+      local function speak()
+        if hasIntro then
+          a.openMessageAsync(introText, function()
+            beginBattle()
+          end)
+        else
           beginBattle()
-        end)
-      else
-        beginBattle()
+        end
       end
+      -- A mod's line before the trainer's own intro, where a ROM hack added one
+      -- to trainer_battle.inc's EventScript_DoTrainerBattle (which rematches,
+      -- no-intro and early rival battles never pass through).
+      local lead
+      if op == "trainerbattle" and not isRematch and not earlyRival and battleType ~= 3
+          and a.openMessageAsync and ModRuntime.wantsHook("trainer.intro_lead") then
+        lead = ModRuntime.call("trainer.intro_lead", function() return nil end, opponentA)
+      end
+      if lead then a.openMessageAsync(lead, speak) else speak() end
 
       if done then
         ctx.mode = "bytecode"
