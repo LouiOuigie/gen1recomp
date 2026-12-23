@@ -92,8 +92,8 @@ print("[ok] Emote movement is non-blocking and Delay48 takes 48 frames")
 print("[test] 3. FieldEffects animation frames and baseFrame offsets")
 local testCases = {
   { type = "exclamation", base = 0 },
-  { type = "double_exclamation", base = 6 },
-  { type = "x", base = 3 },
+  { type = "double_exclamation", base = 3 },
+  { type = "x", base = 6 },
   { type = "smile", base = 9 },
   { type = "question", base = 12 },
 }

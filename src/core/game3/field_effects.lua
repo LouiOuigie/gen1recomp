@@ -1256,22 +1256,25 @@ function FieldEffects.startDestroyDeoxysRock(localId, graphicsId)
   return anim
 end
 
+-- First frame of each bubble on the emoticons sheet. pokefirered/src/trainer_see.c
+-- sSpriteImages_Emoticons puts the sheet's frames 6-8 before its 3-5, so the
+-- "!!" animation draws 3-5 and the "X" one 6-8.
 local EMOTE_BASES = {
   [0] = 0,
-  [1] = 6,
-  [2] = 3,
+  [1] = 3,
+  [2] = 6,
   [3] = 9,
   [4] = 12,
   exclamation = 0,
-  double_exclamation = 6,
-  x = 3,
+  double_exclamation = 3,
+  x = 6,
   smile = 9,
   question = 12,
   question_mark = 12,
   [0x62] = 0,
   [0x63] = 12,
-  [0x64] = 3,
-  [0x65] = 6,
+  [0x64] = 6,
+  [0x65] = 3,
   [0x66] = 9,
 }
 
