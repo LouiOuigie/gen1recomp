@@ -15,6 +15,16 @@ local Field = {}
 local _locks = {}
 Field._locks = _locks
 
+-- A ROM hack import can give a boulder a script of its own (a sign, not STRENGTH's question):
+-- pressing A then runs it, as the ROM does.
+function Field.ownBoulderScript(eo)
+  local Symbols = require("src.import.gba.tbd_symbols")
+  local key = eo and eo.def and eo.def.scriptKey
+  if not (Symbols.enabled and key) then return false end
+  local off = Symbols.off("EventScript_StrengthBoulder")
+  return off ~= nil and key ~= ("g3:%08x"):format(off + 0x08000000)
+end
+
 function Field.isLocked()
   if not Field._locks then return false end
   return next(Field._locks) ~= nil
@@ -1126,7 +1136,7 @@ function Field.interact(game)
         Message.show(res.text)
         return true
       end
-    elseif gfx == FieldMoves.GFX_IDS.PUSHABLE_BOULDER then
+    elseif gfx == FieldMoves.GFX_IDS.PUSHABLE_BOULDER and not Field.ownBoulderScript(eo) then
       local ctx = { party = party, store = Space.store, session = Field._session, facingObject = eo }
       local res = FieldMoves.tryStrengthOW(ctx)
       if res.ask then
