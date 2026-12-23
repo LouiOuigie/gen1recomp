@@ -1457,7 +1457,8 @@ Battle._linkBattle = link_battle
 -- pokefirered/src/battle_main.c:3182 BattleScript_ActionSelectionItemsCantBeUsed
 local function refuse_link_item(input)
   local st = Battle._st
-  if not (input and st and st.link) then return false end
+  -- st.noBag: a mod's battle that refuses the BAG, as a link battle does
+  if not (input and st and (st.link or st.noBag)) then return false end
   if Ui._mode ~= "menu" or not input:wasPressed("a") then return false end
   if Commands.MENU[Ui._menuIndex or 1] ~= "BAG" then return false end
   Ui.refuseItems()
@@ -1514,7 +1515,7 @@ local function begin_turn_with(playerAct)
     Battle._midTurn = true
     return
   end
-  if st and st.link and playerAct and playerAct.kind == "bag" then
+  if st and (st.link or st.noBag) and playerAct and playerAct.kind == "bag" then
     -- pokefirered/src/battle_main.c:3182
     Ui.refuseItems()
     Battle._phase = "command"

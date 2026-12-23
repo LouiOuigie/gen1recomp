@@ -570,7 +570,7 @@ local function is_frontier_forfeit(st)
 end
 
 local function open_battle_bag()
-  if Ui._st and Ui._st.link then return Ui.refuseItems() end
+  if Ui._st and (Ui._st.link or Ui._st.noBag) then return Ui.refuseItems() end
   local BagMenu = require("src.ui.game3.bag_menu")
   local Runtime = package.loaded["src.core.game3.runtime"]
   local session = Ui._session
